@@ -1,0 +1,26 @@
+{
+    "material_techo": [
+        "Concreto o cemento",
+        "Lámina",
+        "Madera"
+    ],
+    "material_paredes": [
+        "Concreto o cemento",
+        "Lámina",
+        "Madera"
+    ],
+    "material_piso": [
+        "Concreto o cemento",
+        "Madera",
+        "Tierra"
+    ],
+    "manejo_excretas": [
+        "Al ras de suelo",
+        "Letrina",
+        "WC"
+    ],
+    "cocina_ubicacion": [
+        "dentro_del_dormitorio",
+        "fuera_del_dormitorio"
+    ]
+}

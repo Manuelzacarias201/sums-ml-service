@@ -1,0 +1,44 @@
+# Python virtual environments
+.venv/
+venv.nosync/
+ENV/
+env/
+
+# Python cache
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Database files
+*.db
+*.sqlite
+
+# ML Models (saved binaries)
+*.joblib
+*.pkl
+
+# LaTeX auxiliary files
+*.aux
+*.log
+*.toc
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# LaTeX generated PDF
+docs/LaTeX_Report/reporte.pdf
+
+# Generated architecture diagrams (source .py is tracked)
+docs/architecture_diagram.pdf
+docs/architecture_diagram.png
+
+# Node.js dependencies
+node_modules/
+
+# VS Code / IDE configurations
+.vscode/
+.idea/
+.DS_Store

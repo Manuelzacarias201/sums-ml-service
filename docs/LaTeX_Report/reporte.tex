@@ -1,0 +1,198 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{float}
+
+% Configuración de colores para código fuente
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+\lstset{style=mystyle}
+
+\title{
+    \vspace{-1.5cm}
+    \includegraphics[width=0.25\textwidth]{../architecture_diagram.png}\\[0.5cm]
+    \textbf{EVA02.C2: Implementación de Microservicio de Machine Learning No Supervisado}\\[0.3cm]
+    \large{Proyecto Integrador: SUMS (Sistema Unidad Médica de Suchiapa)}\\[0.3cm]
+    \small{Asignatura: Minería de Datos}
+}
+
+\author{
+    \textbf{Integrantes (Ingeniería en Software):}\\
+    Manuel de Jesús Hernández Zacarías (Matrícula: 233322)\\
+    Rodrigo Vázquez Reyes (Matrícula: 233425)\\
+    Francisco Alejandro Zúñiga Barajas (Matrícula: 233435)\\[0.5cm]
+    \textbf{Institución:}\\
+    Universidad Politécnica de Chiapas (UPChiapas)
+}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+El levantamiento de la Cédula de Microdiagnóstico Familiar del IMSS-BIENESTAR en la Unidad Médica de Suchiapa se realiza de manera física (en papel), lo que resulta en ineficiencia operativa, pérdida de integridad y falta de análisis preventivo de los datos. En este reporte técnico se presenta la implementación de un microservicio de inteligencia artificial no supervisado desarrollado con Python, FastAPI y Scikit-learn para el proyecto **SUMS**. Utilizando un algoritmo de agrupamiento K-Means, el microservicio clasifica a los hogares de Suchiapa en cuatro niveles de vulnerabilidad socio-sanitaria (Bajo, Medio, Alto, Extremo). Los resultados se almacenan en una base de datos local SQLite para su posterior visualización en un panel de control web.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{Introducción}
+El proyecto **SUMS** surge de la necesidad de digitalizar y modernizar la recolección de datos sociosanitarios de la Unidad Médica de Suchiapa, Chiapas. La problemática fundamental reside en la ineficiencia del levantamiento manual en papel de la Cédula de Microdiagnóstico Familiar del IMSS-BIENESTAR. La información capturada queda archivada sin un procesamiento analítico que permita a las autoridades de salud pública anticipar riesgos de vulnerabilidad epidemiológica o rezago en la cobertura vacunal.
+
+**SUMS** se define como una plataforma de \textbf{Inteligencia Epidemiológica Comunitaria}. A través de un enfoque \textit{Offline-First}, permite recolectar los datos en zonas sin conectividad a internet mediante dispositivos móviles, y posteriormente procesar la información agregada en el servidor para generar prevención activa a través de Minería de Datos.
+
+En esta etapa de evaluación, se ha diseñado e implementado el microservicio de Machine Learning no supervisado de manera aislada de los servicios operativos. Este componente expone una API REST para procesar la información de un hogar, realizar el preprocesamiento correspondiente, clasificar la vivienda utilizando un modelo de clustering pre-entrenado y almacenar de manera persistente las inferencias.
+
+\section{Metodología de Machine Learning No Supervisado}
+El microservicio aplica el algoritmo **K-Means Clustering** para agrupar hogares con perfiles similares sin etiquetas previas.
+
+\subsection{Características del Modelo}
+El modelo de clustering evalúa las variables limpias del dataset de **4,000 registros** basado en la Cédula de Microdiagnóstico Familiar. Se excluyen columnas PII (`nombre\_informante`, `domicilio`, `colonia`, `localidad`) y etiquetas objetivo (`score\_total`, `nivel\_riesgo`) para evitar \textit{data leakage}. Las variables de entrada incluyen:
+\begin{enumerate}
+    \item \textbf{Condiciones habitacionales:} `material\_techo`, `material\_paredes`, `material\_piso`, `manejo\_excretas`.
+    \item \textbf{Ocupación:} `numero\_cuartos`, `numero\_habitantes`, `personas\_por\_cuarto`.
+    \item \textbf{Servicios básicos:} `agua\_entubada`, `energia\_electrica`, `red\_alcantarillado`, `fosa\_septica`.
+    \item \textbf{Cocina y salud:} `cocina\_con\_lena`, `cocina\_ubicacion`, `count\_enfermedades\_cronicas`, `count\_toxicomanias`, `vacunacion\_completa`.
+    \item \textbf{Nutrición y socioeconómicos:} `avg\_dias\_proteina`, `avg\_dias\_frutas\_verduras`, `avg\_dias\_cereales`, `ingreso\_nivel`, `escolaridad\_promedio`, `total\_integrantes`, `seguridad\_social\_jefe`.
+\end{enumerate}
+
+\subsection{Preprocesamiento y Normalización}
+Dado que las variables presentan escalas diversas (p. ej., ingresos en miles de pesos contra variables binarias de 0 o 1), se implementó una normalización por Z-Score con la clase \texttt{StandardScaler} de Scikit-learn:
+\begin{equation}
+Z = \frac{X - \mu}{\sigma}
+\end{equation}
+Esto previene que las variables con rangos numéricos extensos dominen las distancias euclidianas calculadas por K-Means.
+
+\subsection{Selección del Número Óptimo de Clústeres (K)}
+El análisis del número óptimo de clústeres se fundamentó en dos técnicas estándar de minería de datos:
+\begin{itemize}
+    \item \textbf{Método del Codo (Elbow Method):} Analizando la inercia del modelo.
+    \item \textbf{Coeficiente de Silueta:} Midiendo la cohesión y separación de los clústeres.
+\end{itemize}
+Los resultados obtenidos indicaron que un valor de \textbf{K=4} proporciona el mejor balance entre interpretabilidad clínica/social y separación matemática. Los cuatro grupos corresponden directamente a los niveles de vulnerabilidad: \textbf{Bajo, Medio, Alto y Extremo}.
+
+\subsection{Mapeo Dinámico y Perfiles de Clústeres}
+Para garantizar consistencia y robustez, el microservicio calcula un \textit{Vulnerability Score} a partir de las coordenadas de los centroides normalizados:
+\begin{equation*}
+\text{Score} = 1.5 Z_{\text{personas\_por\_cuarto}} + 1.2 Z_{\text{count\_enfermedades}} + 1.0 Z_{\text{cocina\_con\_lena}} - 1.5 Z_{\text{ingreso\_nivel}} - 1.2 Z_{\text{agua\_entubada}} - 1.2 Z_{\text{vacunacion\_completa}} + \ldots
+\end{equation*}
+Este puntaje ordena automáticamente los grupos de menor a mayor severidad sobre el dataset de **4,000 hogares** de Suchiapa.
+\begin{table}[H]
+\centering
+\caption{Resumen de perfiles de los clústeres de vulnerabilidad (Medias)}
+\vspace{0.2cm}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Variable} & \textbf{Promedio Global} & \textbf{Bajo} & \textbf{Medio} & \textbf{Alto} & \textbf{Extremo} \\ \midrule
+Integrantes & 5.1 & 4.14 & 3.68 & 5.17 & 7.44 \\
+Hacinamiento & 3.5 & 2.61 & 2.57 & 3.91 & 6.79 \\
+Ingreso Mensual (MXN) & \$4,950 & \$7,170 & \$4,406 & \$4,218 & \$3,740 \\
+Rezago de Vacunación & 41\% & 19\% & 49\% & 51\% & 57\% \\
+Piso de Tierra & 28\% & 10\% & 51\% & 35\% & 34\% \\
+Sin Agua Entubada & 25\% & 7\% & 0\% & 100\% & 8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Arquitectura del Microservicio}
+El microservicio sigue una arquitectura orientada a servicios (SOA) y está desacoplado del backend operativo. Está desarrollado en Python utilizando el framework FastAPI debido a su alto rendimiento, soporte nativo asíncrono y documentación autogenerada bajo el estándar OpenAPI (Swagger UI).
+
+\subsection{Persistencia de Datos}
+Para almacenar las inferencias y recopilar la información requerida en fases posteriores de análisis, se configuró una base de datos relacional local **SQLite** administrada a través del ORM **SQLAlchemy**. Siguiendo la regla de negocio de seguridad, se almacenan únicamente datos de vivienda y salud anonimizados, utilizando el identificador \texttt{id\_familia} como referencia única, eliminando nombres de beneficiarios y direcciones de calles en este canal.
+
+\subsection{Diagrama de Arquitectura}
+La interacción del componente se detalla en la Figura \ref{fig:arq}.
+\begin{figure}[H]
+    \centering
+    % Se asume que el diagrama está compilado en docs/
+    \includegraphics[width=0.85\textwidth]{../architecture_diagram.png}
+    \caption{Flujo de datos e interacción del microservicio de Machine Learning en SUMS.}
+    \label{fig:arq}
+\end{figure}
+
+\section{Documentación e Implementación de la API}
+La API expone endpoints optimizados para la inferencia, auditoría y re-entrenamiento en caliente.
+
+\subsection{Endpoint de Inferencia: \texttt{POST /api/v1/predict}}
+Permite al backend enrutar los datos capturados en campo por un encuestador.
+\begin{lstlisting}[language=Python, caption=Definición del endpoint predict en FastAPI]
+@app.post("/api/v1/predict", response_model=HouseholdPredictionResponse, status_code=201)
+async def predict_vulnerability(request: HouseholdPredictionRequest, db: Session = Depends(get_db)):
+    household_data = request.model_dump()
+    cluster_index, vulnerability_level, normalized_vars = model_manager.predict(household_data)
+    
+    db_inference = InferenceHistory(
+        id_familia=request.id_familia,
+        integrantes=request.integrantes,
+        hacinamiento_ratio=request.hacinamiento_ratio,
+        piso_tierra=request.piso_tierra,
+        techo_lamina_carton=request.techo_lamina_carton,
+        cocina_lena=request.cocina_lena,
+        sin_agua_entubada=request.sin_agua_entubada,
+        ingreso_mensual=request.ingreso_mensual,
+        rezago_vacunacion=request.rezago_vacunacion,
+        predicted_cluster=cluster_index,
+        vulnerability_level=vulnerability_level
+    )
+    db.add(db_inference)
+    db.commit()
+    return {"id_familia": request.id_familia, "predicted_cluster": cluster_index, "vulnerability_level": vulnerability_level, "variables_normalizadas": normalized_vars}
+\end{lstlisting}
+
+\subsection{Endpoint de Re-entrenamiento: \texttt{POST /api/v1/retrain}}
+El microservicio cuenta con la capacidad de ajustar sus parámetros en caliente. Cuando se han recopilado más de 15 inferencias reales de hogares en Suchiapa, este endpoint extrae los registros de la base de datos relacional, ajusta de nuevo los centros del K-Means y el Standard Scaler, y los escribe en disco.
+
+\section{Pruebas de Integración y Validación}
+Se desarrolló una suite de pruebas automatizadas con el framework \texttt{pytest} y \texttt{TestClient} de FastAPI para validar de manera exhaustiva el funcionamiento del microservicio en condiciones reales. 
+\begin{itemize}
+    \item \textbf{Pruebas unitarias de enrutamiento:} Validación de la respuesta de salud general (Health Check).
+    \item \textbf{Pruebas de validación de esquemas:} Comprobación de que datos fuera del rango permitido (como valores de rezago de vacunación mayores a 1.0) disparen correctamente un error HTTP 422 de Pydantic.
+    \item \textbf{Prueba de ciclo completo de re-entrenamiento:} El test ingresa un lote de 15 hogares, dispara el re-entrenamiento del modelo y verifica que se actualicen las inferencias de manera exitosa.
+\end{itemize}
+La suite se ejecuta mediante la terminal con el comando \texttt{pytest tests/test\_api.py}, logrando un 100\% de aserciones correctas (6/6 exitosos).
+
+\section{Integración Futura con la Aplicación Móvil}
+El microservicio implementado se integrará en el ecosistema final de **SUMS** de la siguiente manera:
+\begin{enumerate}
+    \item \textbf{Captura y caché local:} El encuestador completa la Cédula en campo en Suchiapa a través de la aplicación móvil (Flutter) sin conexión. La app calcula localmente una puntuación heurística temporal si no tiene acceso a internet y guarda los registros en SQLite local.
+    \item \textbf{Sincronización posterior:} Al detectar cobertura de red, los datos se sincronizan con la base de datos central a través del API Gateway (NodeJS/Express).
+    \item \textbf{Inferencia asíncrona:} El API Gateway invoca a este microservicio de ML mediante HTTP POST. La vulnerabilidad calculada se almacena en PostgreSQL y se actualiza en el dispositivo del encuestador de forma síncrona.
+    \item \textbf{Tablero preventivo:} Los epidemiólogos de Suchiapa visualizan mapas de calor de familias en vulnerabilidad extrema a través de la interfaz web para planificar brigadas médicas.
+\end{enumerate}
+
+\section{Conclusiones}
+La implementación independiente de este microservicio de aprendizaje no supervisado representa el núcleo de inteligencia comunitaria de **SUMS**. Al clasificar a los hogares en base a múltiples dimensiones socio-sanitarias y vacunas combinadas, las autoridades del IMSS-BIENESTAR en Suchiapa dispondrán de una herramienta predictiva rigurosa para priorizar brigadas de salud y optimizar recursos públicos.
+
+\end{document}

@@ -1,0 +1,140 @@
+{
+	"info": {
+		"_postman_id": "bda6c318-7fba-45c1-8ce2-cc318182b84f",
+		"name": "SUMS Machine Learning Microservice",
+		"description": "Colección de pruebas para validar los endpoints del microservicio de Machine Learning no supervisado para el proyecto SUMS.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8000/",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8000",
+					"path": [""]
+				},
+				"description": "Verifica que el servicio esté activo y que el modelo de K-Means esté cargado correctamente."
+			},
+			"response": []
+		},
+		{
+			"name": "2. Predict - Vulnerabilidad Baja (Ejemplo)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"id_familia\": \"FAM-BAJA-901\",\n    \"material_techo\": \"Concreto o cemento\",\n    \"material_paredes\": \"Madera\",\n    \"material_piso\": \"Concreto o cemento\",\n    \"manejo_excretas\": \"WC\",\n    \"numero_cuartos\": 2,\n    \"numero_habitantes\": 2,\n    \"personas_por_cuarto\": 1.0,\n    \"agua_entubada\": true,\n    \"energia_electrica\": true,\n    \"cocina_con_lena\": false,\n    \"cocina_ubicacion\": \"dentro_del_dormitorio\",\n    \"red_alcantarillado\": true,\n    \"fosa_septica\": false,\n    \"count_enfermedades_cronicas\": 1,\n    \"count_toxicomanias\": 1,\n    \"vacunacion_completa\": false,\n    \"avg_dias_proteina\": 3.0,\n    \"avg_dias_frutas_verduras\": 4.0,\n    \"avg_dias_cereales\": 2.5,\n    \"ingreso_nivel\": 2,\n    \"escolaridad_promedio\": 2.5,\n    \"total_integrantes\": 2,\n    \"seguridad_social_jefe\": false\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8000/api/v1/predict",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8000",
+					"path": ["api", "v1", "predict"]
+				},
+				"description": "Inferencia para una familia con buenas condiciones habitacionales y bajo hacinamiento."
+			},
+			"response": []
+		},
+		{
+			"name": "3. Predict - Vulnerabilidad Extrema (Ejemplo)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"id_familia\": \"FAM-EXT-302\",\n    \"material_techo\": \"Lámina\",\n    \"material_paredes\": \"Madera\",\n    \"material_piso\": \"Tierra\",\n    \"manejo_excretas\": \"WC\",\n    \"numero_cuartos\": 1,\n    \"numero_habitantes\": 7,\n    \"personas_por_cuarto\": 7.0,\n    \"agua_entubada\": false,\n    \"energia_electrica\": true,\n    \"cocina_con_lena\": false,\n    \"cocina_ubicacion\": \"fuera_del_dormitorio\",\n    \"red_alcantarillado\": false,\n    \"fosa_septica\": false,\n    \"count_enfermedades_cronicas\": 6,\n    \"count_toxicomanias\": 3,\n    \"vacunacion_completa\": false,\n    \"avg_dias_proteina\": 3.71,\n    \"avg_dias_frutas_verduras\": 4.43,\n    \"avg_dias_cereales\": 4.71,\n    \"ingreso_nivel\": 3,\n    \"escolaridad_promedio\": 2.83,\n    \"total_integrantes\": 7,\n    \"seguridad_social_jefe\": false\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8000/api/v1/predict",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8000",
+					"path": ["api", "v1", "predict"]
+				},
+				"description": "Inferencia para una familia con hacinamiento crítico, materiales precarios y múltiples factores de riesgo."
+			},
+			"response": []
+		},
+		{
+			"name": "4. Predict - Validación Fallida (Error 422)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"id_familia\": \"FAM-ERR-112\",\n    \"material_techo\": \"Cartón\",\n    \"material_paredes\": \"Concreto o cemento\",\n    \"material_piso\": \"Concreto o cemento\",\n    \"manejo_excretas\": \"WC\",\n    \"numero_cuartos\": 2,\n    \"numero_habitantes\": 4,\n    \"personas_por_cuarto\": 2.0,\n    \"agua_entubada\": true,\n    \"energia_electrica\": true,\n    \"cocina_con_lena\": false,\n    \"cocina_ubicacion\": \"fuera_del_dormitorio\",\n    \"red_alcantarillado\": true,\n    \"fosa_septica\": false,\n    \"count_enfermedades_cronicas\": 1,\n    \"count_toxicomanias\": 0,\n    \"vacunacion_completa\": true,\n    \"avg_dias_proteina\": 8.0,\n    \"avg_dias_frutas_verduras\": 4.0,\n    \"avg_dias_cereales\": 5.0,\n    \"ingreso_nivel\": 2,\n    \"escolaridad_promedio\": 3.0,\n    \"total_integrantes\": 4,\n    \"seguridad_social_jefe\": false\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8000/api/v1/predict",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8000",
+					"path": ["api", "v1", "predict"]
+				},
+				"description": "Prueba de validación fallida con material inválido y avg_dias_proteina fuera de rango."
+			},
+			"response": []
+		},
+		{
+			"name": "5. Get Inference History",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8000/api/v1/history?limit=10&offset=0",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8000",
+					"path": ["api", "v1", "history"],
+					"query": [
+						{"key": "limit", "value": "10"},
+						{"key": "offset", "value": "0"}
+					]
+				},
+				"description": "Retorna el historial de inferencias almacenadas en SQLite de forma paginada."
+			},
+			"response": []
+		},
+		{
+			"name": "6. Retrain Model",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8000/api/v1/retrain",
+					"protocol": "http",
+					"host": ["localhost"],
+					"port": "8000",
+					"path": ["api", "v1", "retrain"]
+				},
+				"description": "Re-entrena K-Means con el historial acumulado. Requiere al menos 15 registros."
+			},
+			"response": []
+		}
+	]
+}
